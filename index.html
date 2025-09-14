@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chatbot Popup</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: Arial, sans-serif;
+            background-color: #f0f8ff; /* Light blue background */
+        }
+
+                    .avatar-section {
+                background: rgba(255, 255, 255, 0.1);
+                backdrop-filter: blur(15px);
+                border-radius: 25px;
+                padding: 30px;
+                border: 1px solid rgba(255, 255, 255, 0.2);
+                box-shadow: 0 12px 40px rgba(0, 0, 0, 0.1);
+            }
+
+            .avatar-container {
+                position: relative;
+                height: 500px;
+                margin-bottom: 25px;
+                border-radius: 20px;
+                overflow: hidden;
+                background: linear-gradient(145deg, #f0f4f8, #e2e8f0);
+                box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.1);
+            }
+
+            model-viewer {
+                width: 100%;
+                height: 100%;
+                --poster-color: transparent;
+            }
+
+        #container {
+            width: 300px;       
+            height: 300px;     
+            border-radius: 30%;  
+            overflow: hidden;     
+            border: 3px solid #4682b4; 
+            margin-bottom: 20px;  
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+            }
+
+        .popup-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .popup-content {
+            background-color: #ffffff;
+            border-radius: 15px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+            display: flex;
+            width: 90%; /* Adjust width for 4:3 aspect ratio suitability */
+            height: 90%; /* Adjust height for 4:3 aspect ratio suitability */
+            max-width: 900px;
+            max-height: 700px;
+        }
+
+        .left-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            background-color: #e0f2f7; /* Slightly darker light blue */
+            border-top-left-radius: 15px;
+            border-bottom-left-radius: 15px;
+        }
+
+        .chatbot-avatar {
+            font-size: 8em; /* Large emoji avatar */
+            margin-bottom: 30px;
+        }
+
+        .voice-button {
+            background-color: #4682b4; /* SteelBlue */
+            color: white;
+            border: none;
+            border-radius: 50px;
+            padding: 15px 30px;
+            font-size: 1.2em;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: background-color 0.3s ease;
+        }
+
+        .voice-button:hover {
+            background-color: #5a9bd4;
+        }
+
+        .chat-panel {
+            flex: 1.5; /* Make chat panel wider */
+            display: flex;
+            flex-direction: column;
+            background-color: #f0f8ff;
+            border-top-right-radius: 15px;
+            border-bottom-right-radius: 15px;
+            padding: 20px;
+        }
+
+        .chat-header {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            border: 1px solid #dcdcdc;
+            border-radius: 8px;
+            padding: 15px;
+            background-color: #ffffff;
+            margin-bottom: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .message {
+            max-width: 80%;
+            padding: 10px 15px;
+            border-radius: 15px;
+            line-height: 1.4;
+            word-wrap: break-word;
+        }
+
+        .message.user {
+            background-color: #d1ecf1; /* Light cyan */
+            align-self: flex-end;
+            text-align: right;
+        }
+
+        .message.bot {
+            background-color: #e0f7fa; /* Light cyan */
+            align-self: flex-start;
+            text-align: left;
+        }
+
+        .chat-input-container {
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 1px solid #add8e6; /* Light blue border */
+            border-radius: 20px;
+            font-size: 1em;
+            outline: none;
+        }
+
+        .send-button {
+            background-color: #4682b4; /* SteelBlue */
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 45px;
+            height: 45px;
+            font-size: 1.2em;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: background-color 0.3s ease;
+        }
+
+        .send-button:hover {
+            background-color: #5a9bd4;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="popup-overlay">
+        <div class="popup-content">
+            <div class="left-panel">
+                
+                <div id="container"></div>
+                <audio id="audioPlayer" autoplay></audio>
+                
+            </div>
+            <div class="chat-panel">
+                <div class="chat-header">محادثة مع المساعد مٌعين</div>
+                <div class="chat-messages" id="chat-messages">
+                    <!-- Chat messages will be dynamically added here -->
+                </div>
+                <div class="chat-input-container">
+                    <input type="text" class="chat-input" id="chat-input" placeholder="Type your message...">
+                    <button class="send-button" id="send-button">➤</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+   <script>
+    const chatInput = document.getElementById('chat-input');
+    const sendButton = document.getElementById('send-button');
+    const chatMessages = document.getElementById('chat-messages');
+    const voiceButton = document.querySelector('.voice-button');
+    const audioPlayer = document.getElementById('audioPlayer');
+
+    // Add a welcome message from the bot when the page loads
+    window.addEventListener('load', () => {
+        const botWelcomeMessage = document.createElement('div');
+        botWelcomeMessage.classList.add('message', 'bot');
+        botWelcomeMessage.textContent = 'مرحباً! أنا معين، كيف يمكنني مساعدتك اليوم؟';
+        chatMessages.appendChild(botWelcomeMessage);
+    });
+
+    sendButton.addEventListener('click', sendMessage);
+    chatInput.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            sendMessage();
+        }
+    });
+
+    voiceButton.addEventListener('click', function() {
+        alert("🎤 Soon voice recognition will be here!");
+    });
+
+    async function sendMessage() {
+        const messageText = chatInput.value.trim();
+        if (messageText === '') return;
+
+        // Add user message
+        const userMessageDiv = document.createElement('div');
+        userMessageDiv.classList.add('message', 'user');
+        userMessageDiv.textContent = messageText;
+        chatMessages.appendChild(userMessageDiv);
+
+        chatInput.value = '';
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+
+        // Call backend API
+        try {
+            const response = await fetch("http://127.0.0.1:8000/chat", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ question: messageText })
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            const data = await response.json();
+
+            // Show bot answer
+            const botMessageDiv = document.createElement('div');
+            botMessageDiv.classList.add('message', 'bot');
+            botMessageDiv.textContent = data.response;
+            chatMessages.appendChild(botMessageDiv);
+
+            // Play audio from backend using the main audio element
+            if (data.audio) {
+                audioPlayer.src = "data:audio/mp3;base64," + data.audio;
+                audioPlayer.play().catch(e => console.error("Audio playback failed:", e));
+            }
+
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+        } catch (error) {
+            console.error("Error fetching or processing chat response:", error);
+            const errorMessageDiv = document.createElement('div');
+            errorMessageDiv.classList.add('message', 'bot');
+            errorMessageDiv.textContent = 'Sorry, I encountered an error. Please try again.';
+            chatMessages.appendChild(errorMessageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+    }
+</script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+
+
+<script>
+const container = document.getElementById('container');
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, container.clientWidth / container.clientHeight, 0.1, 1000);
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setSize(container.clientWidth, container.clientHeight);
+container.appendChild(renderer.domElement);
+renderer.setClearColor(0xf5f5f5, 1); 
+
+
+const loader = new THREE.GLTFLoader();
+let neck, head, leftEye, rightEye;
+
+loader.load(
+    "/static/avatar_me4.glb", // Make sure this file is in the same directory as index.html
+    function (gltf) {
+        const avatar = gltf.scene;
+        avatar.scale.set(6, 6, 4);
+        avatar.position.set(0, -1.8, 0);
+        scene.add(avatar);
+
+        neck = avatar.getObjectByName("Neck");
+        head = avatar.getObjectByName("Wolf3D_Head");
+        leftEye = avatar.getObjectByName("EyeLeft");
+        rightEye = avatar.getObjectByName("EyeRight");
+    },
+    undefined,
+    function (error) { console.error("Error loading GLTF:", error); }
+);
+
+camera.position.set(0, 1.8, 3);
+
+// Lighting
+scene.add(new THREE.AmbientLight(0xffffff, 0.8));
+const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+directionalLight.position.set(0, 3, 3);
+scene.add(directionalLight);
+
+// Audio Analysis
+const audioElement = document.getElementById("audioPlayer");
+let audioCtx;
+let track;
+let analyser;
+let dataArray;
+
+audioElement.addEventListener('play', () => {
+    if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        track = audioCtx.createMediaElementSource(audioElement);
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 256;
+        track.connect(analyser);
+        analyser.connect(audioCtx.destination);
+        dataArray = new Uint8Array(analyser.frequencyBinCount);
+    }
+     // Resume context if it was suspended due to browser policy
+    if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+    }
+});
+
+let blinkTimer = 0;
+
+function animate() {
+    requestAnimationFrame(animate);
+
+    if (analyser && dataArray) {
+        analyser.getByteFrequencyData(dataArray);
+        const volume = dataArray.reduce((a,b)=>a+b)/dataArray.length/256;
+
+        if(neck) neck.rotation.x = volume * 0.2;
+        if(head && head.morphTargetInfluences) head.morphTargetInfluences[0] = volume * 2.0;
+    }
+
+    blinkTimer++;
+    if(blinkTimer > 150 + Math.random()*100 && leftEye && rightEye){
+        blinkTimer = 0;
+        leftEye.scale.y = 0.05;
+        rightEye.scale.y = 0.05;
+        setTimeout(()=>{
+            leftEye.scale.y = 1;
+            rightEye.scale.y = 1;
+        }, 150);
+    }
+
+    renderer.render(scene, camera);
+}
+animate();
+</script>
+
+</body>
+</html>

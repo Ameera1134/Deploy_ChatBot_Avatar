@@ -1,0 +1,33 @@
+# Core libraries
+fastapi
+uvicorn
+python-dotenv
+requests
+
+# LangChain and related
+langchain>=0.2.9
+langchain-huggingface
+langchain-groq
+langchain-community
+langchain-chroma
+
+# NLP / Embeddings
+transformers
+sentence-transformers
+huggingface_hub
+
+# Web scraping / parsing
+beautifulsoup4
+selenium
+unstructured
+
+# Audio / TTS
+gTTS
+pydub
+PyAudio
+
+# Optional / extra
+pyngrok
+pygltflib
+
+IPython
