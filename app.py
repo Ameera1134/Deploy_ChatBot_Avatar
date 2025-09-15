@@ -15,11 +15,13 @@ from langchain_core.messages import AIMessage,HumanMessage
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from langchain_core.output_parsers import StrOutputParser
+from pydantic import BaseModel
+from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse
 import os
 
 app = FastAPI()
-
-
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],  # يسمح لأي مصدر، أو استبدلي بالموقع الفعلي http://127.0.0.1:5500
@@ -27,8 +29,6 @@ app.add_middleware(
     allow_methods=["*"],  # يسمح بـ GET, POST, OPTIONS, PUT, DELETE...
     allow_headers=["*"],
 )
-
-# مجلد ثابت للـ HTML، الصوت، والـ avatar
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
 
@@ -39,30 +39,25 @@ def get_index():
 
 # Load environment variables from .env
 load_dotenv()
-
-# Get the values
 groq_api_key = os.getenv("GROQ_API_KEY")
 hf_token = os.getenv("HF_TOKEN")
 
 
+folder_path = '/CHAT/Dataset/chroma_db_new'
+folder_path = os.path.abspath(folder_path)
+
+print("المجلد موجود؟", os.path.exists(folder_path))
+print("محتوى المجلد:")
+print(os.listdir(folder_path))
 
 
-folder_path = '/content/drive/MyDrive/Chat/Dataset/chroma_db' 
-folder_path = os.path.abspath(folder_path) 
 
-# Initialize the HuggingFaceEmbeddings model
+
 embeddings = HuggingFaceEmbeddings(model_name="Omartificial-Intelligence-Space/Arabic-Triplet-Matryoshka-V2")
-
-# Initialize the ChatGroq language model
-# Pass the loaded API key explicitly
 llm=ChatGroq(groq_api_key=groq_api_key,model_name="llama-3.3-70b-versatile", temperature=0)
-
-# Load the Chroma vectorstore from the specified folder_path
-# Ensure the Chroma DB exists at this path
 vectorstore = Chroma(persist_directory=folder_path, embedding_function=embeddings)
-
-# Define retriever in the global scope
 retriever = vectorstore.as_retriever()
+parser = StrOutputParser()
 
 
 
@@ -128,24 +123,18 @@ def make_rag_chain(llm, retriever):
     rag_chain = create_retrieval_chain(history_aware_retriever, question_answer_chain)
 
     return rag_chain
-    # 1. نحدد نوع السؤال
 
 # ------------------------------------------------------------------------------#
 
-
-
-# نفترض أن chat_history معرف مسبقًا كـ list
 chat_history = []
 
-def clean_and_tts(response_text, lang="ar"):
+def clean_and_tts(response_text):
     import io
     import base64
     from groq import Groq
 
-    # إنشاء عميل Groq (تأكد أن groq_api_key موجود في الـ scope)
     client = Groq(api_key=groq_api_key)
 
-    # --- تحويل النص لصوت عبر Groq TTS ---
     response = client.audio.speech.create(
         model="playai-tts-arabic",
         voice="Nasser-PlayAI",
@@ -153,13 +142,9 @@ def clean_and_tts(response_text, lang="ar"):
         input=response_text,
     )
 
-    # جمع الـ chunks في BytesIO
     audio_bytes = b"".join(chunk for chunk in response.iter_bytes())
     audio_stream = io.BytesIO(audio_bytes)
-
-    # تحويل إلى Base64
     audio_base64 = base64.b64encode(audio_stream.read()).decode("utf-8")
-
     return response_text, audio_base64
 
 
@@ -167,9 +152,7 @@ def clean_and_tts(response_text, lang="ar"):
 
 # ------------------------------------------------------------------------------#
 
-from pydantic import BaseModel
-from fastapi.responses import JSONResponse
-from fastapi.responses import JSONResponse
+
 
 
 # Define a Pydantic model for the request body
@@ -178,29 +161,39 @@ class ChatRequest(BaseModel):
 
 
 
+# نجهز rag_chain مرة واحدة
+rag_chain = make_rag_chain(llm, retriever)
+
 @app.post("/chat")
 async def chat_endpoint(request: ChatRequest):
     question = request.question
     try:
         chat_history.append(HumanMessage(content=question))
-        rag_chain = make_rag_chain(llm, retriever)
 
+        # نستخدم نفس المنطق التسلسلي
         response = rag_chain.invoke({
             "input": question,
             "chat_history": chat_history
         })
-        print("Full response:", response)  # <--- إضافة debug
+        print("Full response:", response)  # debug
 
-        bot_reply = response.get("answer", str(response))  # fallback
+        # استخدم parser مثل الكود التسلسلي
+        # parsed_response = parser.parse(response)
+        bot_reply = response["answer"]  # <-- زي النوت بوك بالضبط
+
         chat_history.append(AIMessage(content=bot_reply))
 
-        final_text, audio_base64 = clean_and_tts(bot_reply, lang="ar")
+        # TTS مثل الكود التسلسلي لكن يرجع Base64
+        final_text, audio_base64 = clean_and_tts(bot_reply)
+
         return JSONResponse(content={
             "response": final_text,
             "audio": audio_base64
         })
+
     except Exception as e:
         print("Error:", e)
         return JSONResponse(content={"error": str(e)}, status_code=500)
+
 
 

@@ -31,3 +31,6 @@ pyngrok
 pygltflib
 
 IPython
+fastapi 
+uvicorn 
+pyngrok
