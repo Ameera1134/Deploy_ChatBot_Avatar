@@ -12,27 +12,6 @@
             background-color: #f0f8ff; /* Light blue background */
         }
 
-        #record-button {
-            margin-top: 20px;
-            background-color: #4682b4; /* SteelBlue */
-            color: white;
-            border: none;
-            border-radius: 50px;
-            padding: 12px 25px;
-            font-size: 1.2em;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
-            transition: background-color 0.3s ease;
-        }
-
-        #record-button:hover {
-            background-color: #5a9bd4;
-        }
-
-
                     .avatar-section {
                 background: rgba(255, 255, 255, 0.1);
                 backdrop-filter: blur(15px);
@@ -157,13 +136,19 @@
             gap: 10px;
         }
 
-        .message {
+      .message {
             max-width: 80%;
             padding: 10px 15px;
             border-radius: 15px;
             line-height: 1.4;
             word-wrap: break-word;
+
+            /* الحل هنا 👇 */
+            white-space: pre-line;
+            word-break: keep-all;
+            overflow-wrap: normal;
         }
+
 
         .message.user {
             background-color: #d1ecf1; /* Light cyan */
@@ -209,14 +194,42 @@
         .send-button:hover {
             background-color: #5a9bd4;
         }
+        #record-button {
+            margin-top: 20px;
+            background-color: #4682b4; /* SteelBlue */
+            color: white;
+            border: none;
+            border-radius: 50px;
+            padding: 12px 25px;
+            font-size: 1.2em;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: background-color 0.3s ease;
+        }
+
+        #record-button:hover {
+            background-color: #5a9bd4;
+        }
+
     </style>
 </head>
 <body>
 
     <div class="popup-overlay">
-        <div class="popup-content">
-            <div class="left-panel">
-                
+    <div class="popup-content">
+        <div class="left-panel">
+            <div class="about-section-top" style="margin-bottom:15px; text-align:center;">
+                <div style="background-color:#e0f2f7; padding:10px 15px; border-radius:10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+                    <img src="/static/ele.jpg" alt="لوجو" style="height: 23px; vertical-align:middle; margin-left:17px;">
+                    <button style="margin-left:10px; padding:5px 10px; border:none; border-radius:5px; background-color:#4682b4; color:white; cursor:pointer;">
+                        نبذه عن مٌعين
+                    </button>
+                </div>
+            </div>
+
                 <div id="container"></div>
                 <button id="record-button"> إبدء المحادثة</button>
                 <audio id="audioPlayer" autoplay></audio>
@@ -234,29 +247,101 @@
             </div>
         </div>
     </div>
+    <div id="about-panel" style="
+    display:none;
+    position:absolute;
+    top:50px;
+    left:50%;
+    transform:translateX(-50%);
+    width:280px;
+    background: rgba(224, 242, 247, 0.1); /* سماوي شفاف */
+    backdrop-filter: blur(15px);
+    padding: 15px;
+    border-radius: 15px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    z-index:1000;
+    text-align:right;
+    opacity:0;
+    transition: opacity 0.8s ease;
+">
+    <p style="font-size:0.9em; color:#333; line-height:1.4;">
+        مع مُعِين، متجر الكترون يكتسب إضافة ذكية تجعل تجربة التسوق أكثر سهولة وسلاسة. 
+        مُعِين يساعد العملاء على العثور على المنتجات التي يبحثون عنها بسرعة، ويجيب عن استفساراتهم بشكل فوري، 
+        ما يجعل كل تفاعل سلس ومباشر. النتيجة: تجربة تسوق ممتعة، رضا أكبر للعملاء، وزيادة فرص المبيعات 
+        من خلال تقديم المنتجات الأنسب لكل عميل في الوقت المناسب.
+    </p>
+    <button id="close-about-panel" style="margin-top:10px; padding:5px 10px; border:none; border-radius:5px; background-color:#4682b4; color:white; cursor:pointer;">
+        إغلاق
+    </button>
+</div>
+</div>
 
-   <script>
+
+<script>
     const chatInput = document.getElementById('chat-input');
     const sendButton = document.getElementById('send-button');
     const chatMessages = document.getElementById('chat-messages');
     const voiceButton = document.querySelector('.voice-button');
     const audioPlayer = document.getElementById('audioPlayer');
 
-    // Add a welcome message from the bot when the page loads
-    window.addEventListener('load', () => {
+
+
+    
+    // --- رسالة الترحيب عند تحميل الصفحة مع TTS ---
+    window.addEventListener('load', async () => {
         const botWelcomeMessage = document.createElement('div');
         botWelcomeMessage.classList.add('message', 'bot');
-        botWelcomeMessage.textContent = 'مرحباً! أنا معين، كيف يمكنني مساعدتك اليوم؟';
-        chatMessages.appendChild(botWelcomeMessage);
-    });
 
-    sendButton.addEventListener('click', sendMessage);
-    chatInput.addEventListener('keypress', function(e) {
-        if (e.key === 'Enter') {
-            sendMessage();
+        const welcomeText = 'مرحباً! أنا معين، كيف يمكنني مساعدتك اليوم؟';
+        botWelcomeMessage.textContent = welcomeText;
+        chatMessages.appendChild(botWelcomeMessage);
+
+        try {
+            const response = await fetch("http://127.0.0.1:8000/chat", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ question: welcomeText })
+            });
+
+            if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+
+            const data = await response.json();
+
+            let welcomePlayed = false;  // <-- ضعها في أعلى السكربت، خارج أي دوال
+
+            // تشغيل الصوت من الباك اند
+            if (data.audio) {
+                audioPlayer.src = "data:audio/mp3;base64," + data.audio;
+
+                document.addEventListener('click', () => {
+                    if (welcomePlayed) return;  // تشغل مرة واحدة فقط
+                    welcomePlayed = true;
+
+                    audioPlayer.play().catch(e => console.error("Audio playback failed:", e));
+                });
+            }
+
+
+            // تنسيق النص (روابط + سطور)
+            const formattedResponse = data.response
+                .replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank">$1</a>')
+                .replace(/\n/g, "<br>");
+            botWelcomeMessage.innerHTML = formattedResponse;
+
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+        } catch (error) {
+            console.error("Error fetching welcome TTS:", error);
         }
     });
 
+    // --- إرسال الرسائل ---
+    sendButton.addEventListener('click', sendMessage);
+    chatInput.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') sendMessage();
+    });
+
+    // --- زر التعرف على الصوت (مستقبلي) ---
     voiceButton.addEventListener('click', function() {
         alert("🎤 Soon voice recognition will be here!");
     });
@@ -265,7 +350,7 @@
         const messageText = chatInput.value.trim();
         if (messageText === '') return;
 
-        // Add user message
+        // إضافة رسالة المستخدم
         const userMessageDiv = document.createElement('div');
         userMessageDiv.classList.add('message', 'user');
         userMessageDiv.textContent = messageText;
@@ -274,7 +359,6 @@
         chatInput.value = '';
         chatMessages.scrollTop = chatMessages.scrollHeight;
 
-        // Call backend API
         try {
             const response = await fetch("http://127.0.0.1:8000/chat", {
                 method: "POST",
@@ -282,19 +366,21 @@
                 body: JSON.stringify({ question: messageText })
             });
 
-            if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
-            }
+            if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
 
             const data = await response.json();
 
-            // Show bot answer
+            // عرض رد البوت
             const botMessageDiv = document.createElement('div');
             botMessageDiv.classList.add('message', 'bot');
-            botMessageDiv.textContent = data.response;
+
+            const formattedResponse = data.response
+                .replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank">$1</a>')
+                .replace(/\n/g, "<br>");
+            botMessageDiv.innerHTML = formattedResponse;
             chatMessages.appendChild(botMessageDiv);
 
-            // Play audio from backend using the main audio element
+            // تشغيل الصوت من الباك اند
             if (data.audio) {
                 audioPlayer.src = "data:audio/mp3;base64," + data.audio;
                 audioPlayer.play().catch(e => console.error("Audio playback failed:", e));
@@ -306,12 +392,15 @@
             console.error("Error fetching or processing chat response:", error);
             const errorMessageDiv = document.createElement('div');
             errorMessageDiv.classList.add('message', 'bot');
-            errorMessageDiv.textContent = 'Sorry, I encountered an error. Please try again.';
+            errorMessageDiv.textContent = 'حدث خطأ، يرجى المحاولة مرة أخرى.';
             chatMessages.appendChild(errorMessageDiv);
             chatMessages.scrollTop = chatMessages.scrollHeight;
         }
     }
 </script>
+
+
+
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
@@ -321,13 +410,11 @@
 const container = document.getElementById('container');
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, container.clientWidth / container.clientHeight, 0.1, 1000);
-const renderer = new THREE.WebGLRenderer({ antialias:true });
+const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(container.clientWidth, container.clientHeight);
 container.appendChild(renderer.domElement);
 renderer.setClearColor(0xf5f5f5, 1); 
 
-
-// التحقق من دعم المتصفح
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 let recognition;
 
@@ -365,10 +452,10 @@ recognition.addEventListener('end', () => {
 
 
 const loader = new THREE.GLTFLoader();
-let neck, head, leftEye, rightEye;
+let neck, head, leftEye, rightEye, leftHand, rightHand;
 
 loader.load(
-    "/static/avatar_me4.glb", // Make sure this file is in the same directory as index.html
+    "/static/avatar_me7.glb", 
     function (gltf) {
         const avatar = gltf.scene;
         avatar.scale.set(6, 6, 4);
@@ -379,6 +466,10 @@ loader.load(
         head = avatar.getObjectByName("Wolf3D_Head");
         leftEye = avatar.getObjectByName("EyeLeft");
         rightEye = avatar.getObjectByName("EyeRight");
+        leftHand = avatar.getObjectByName("LeftHand");
+        rightHand = avatar.getObjectByName("RightHand");
+
+        animate(); 
     },
     undefined,
     function (error) { console.error("Error loading GLTF:", error); }
@@ -409,7 +500,6 @@ audioElement.addEventListener('play', () => {
         analyser.connect(audioCtx.destination);
         dataArray = new Uint8Array(analyser.frequencyBinCount);
     }
-     // Resume context if it was suspended due to browser policy
     if (audioCtx.state === 'suspended') {
         audioCtx.resume();
     }
@@ -420,29 +510,66 @@ let blinkTimer = 0;
 function animate() {
     requestAnimationFrame(animate);
 
+    let volume = 0;
+
+    // ----- تحليل الصوت -----
     if (analyser && dataArray) {
         analyser.getByteFrequencyData(dataArray);
-        const volume = dataArray.reduce((a,b)=>a+b)/dataArray.length/256;
+        volume = dataArray.reduce((a, b) => a + b) / dataArray.length / 256;
 
-        if(neck) neck.rotation.x = volume * 0.2;
-        if(head && head.morphTargetInfluences) head.morphTargetInfluences[0] = volume * 2.0;
+        // ----- حركة الرأس والرقبة مع الصوت -----
+        if (neck) neck.rotation.x = volume * 0.2;
+        if (head && head.morphTargetInfluences) head.morphTargetInfluences[0] = volume * 2.0;
+
+        // ----- حركة اليدين مع الصوت -----
+        if (leftHand) {
+            leftHand.rotation.x = Math.sin(volume * 10) * 0.3;
+            leftHand.rotation.y = Math.sin(volume * 7) * 0.2;
+            leftHand.rotation.z = Math.sin(volume * 8) * 0.2;
+        }
+        if (rightHand) {
+            rightHand.rotation.x = Math.sin(volume * 10 + Math.PI / 4) * 0.3;
+            rightHand.rotation.y = Math.sin(volume * 7 + Math.PI / 6) * 0.2;
+            rightHand.rotation.z = Math.sin(volume * 8 + Math.PI / 4) * 0.2;
+        }
+
+        // حركة خفيفة إضافية للذراعين لتبدو أكثر طبيعية
+        if (volume > 0.02) {
+            if (leftHand) leftHand.rotation.z += Math.sin(Date.now() * 0.005) * 0.01;
+            if (rightHand) rightHand.rotation.z += Math.sin(Date.now() * 0.005 + Math.PI / 6) * 0.01;
+        }
     }
 
+    // ----- حركة العيون (Blinking) -----
     blinkTimer++;
-    if(blinkTimer > 150 + Math.random()*100 && leftEye && rightEye){
+    if (blinkTimer > 150 + Math.random() * 100 && leftEye && rightEye) {
         blinkTimer = 0;
         leftEye.scale.y = 0.05;
         rightEye.scale.y = 0.05;
-        setTimeout(()=>{
+        setTimeout(() => {
             leftEye.scale.y = 1;
             rightEye.scale.y = 1;
         }, 150);
     }
 
-    renderer.render(scene, camera);
-}
-animate();
+    // ----- الرندر النهائي -----
+    renderer.render(scene, camera);}
 </script>
 
+<script>
+const aboutButton = document.querySelector('.about-section-top button');
+const aboutPanel = document.getElementById('about-panel');
+const closeAboutPanel = document.getElementById('close-about-panel');
+
+aboutButton.addEventListener('click', () => {
+    aboutPanel.style.display = 'block';
+    setTimeout(() => { aboutPanel.style.opacity = '1'; }, 10); // Fade In
+});
+
+closeAboutPanel.addEventListener('click', () => {
+    aboutPanel.style.opacity = '0'; // Fade Out
+    setTimeout(() => { aboutPanel.style.display = 'none'; }, 300);
+});
+</script>
 </body>
 </html>
