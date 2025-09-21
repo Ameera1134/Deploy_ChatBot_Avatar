@@ -24,7 +24,7 @@ unstructured
 # Audio / TTS
 gTTS
 pydub
-PyAudio
+# PyAudio
 
 # Optional / extra
 pyngrok
